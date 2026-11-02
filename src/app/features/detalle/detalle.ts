@@ -1,23 +1,42 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
+import { Subject, combineLatest, startWith, switchMap } from 'rxjs';
+
+import { EstadoCarga, conEstado } from '../../core/api/estado-carga';
+import { RestaurantesApi } from '../../core/api/restaurantes-api';
+import { EstadoCargaComponent } from '../../core/ui/estado-carga';
 import { RestaurantesData } from '../../data/restaurantes.interface';
-import { RESTAURANTES } from '../../data/restaurantes.data';
 import { ReservationService } from '../../services/reservation.service';
 
 @Component({
   selector: 'app-detalle',
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, EstadoCargaComponent],
   templateUrl: './detalle.html',
   styles: ``,
 })
-export class Detalle implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private svc = inject(ReservationService);
+export class Detalle {
+  private readonly api = inject(RestaurantesApi);
+  private readonly router = inject(Router);
+  private readonly svc = inject(ReservationService);
+  private readonly recarga$ = new Subject<void>();
 
-  restaurante!: RestaurantesData;
+  /** Parámetro :slug de la ruta (withComponentInputBinding). */
+  readonly slug = input.required<string>();
+
+  readonly estado = toSignal(
+    combineLatest([toObservable(this.slug), this.recarga$.pipe(startWith(undefined))]).pipe(
+      switchMap(([slug]) => conEstado(this.api.obtener(slug))),
+    ),
+    { initialValue: { tipo: 'cargando', lento: false } as EstadoCarga<RestaurantesData> },
+  );
+
+  readonly restaurante = computed(() => {
+    const estado = this.estado();
+    return estado.tipo === 'listo' ? estado.datos : undefined;
+  });
 
   selectedFecha = '';
   selectedHora = '20:00';
@@ -32,15 +51,14 @@ export class Detalle implements OnInit {
   times = ['12:00', '13:00', '14:00', '19:00', '19:30', '20:00', '20:30', '21:00'];
   guestsOptions = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      const nombre = params.get('nombre');
-      this.restaurante = RESTAURANTES.find(r => r.name === nombre) ?? RESTAURANTES[0];
-    });
+  recargar(): void {
+    this.recarga$.next();
   }
 
   hacerReserva(): void {
-    this.svc.restauranteId.set(this.restaurante.id);
+    const restaurante = this.restaurante();
+    if (!restaurante) return;
+    this.svc.restauranteId.set(restaurante.id);
     this.svc.fecha.set(this.selectedFecha);
     this.svc.hora.set(this.selectedHora);
     this.svc.personas.set(Number(this.selectedPersonas));
