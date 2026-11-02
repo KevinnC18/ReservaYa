@@ -1,5 +1,6 @@
 export interface RestaurantesData {
   id: number;
+  slug: string;
   name: string;
   description: string;
   location: string;

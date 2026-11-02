@@ -5,6 +5,7 @@ import { RestaurantesData } from "./restaurantes.interface";
 export const RESTAURANTES: RestaurantesData[] = [
   {
     id: 1,
+    slug: 'la-terraza',
     name: 'La Terraza',
     description: 'Pasta artesanal y ambiente acogedor en el corazón de la ciudad. Especialidad en risottos y carpaccios familiares.',
     location: 'El Poblado, Medellín',
@@ -20,6 +21,7 @@ export const RESTAURANTES: RestaurantesData[] = [
   },
   {
     id: 2,
+    slug: 'casa-del-mar',
     name: 'Casa del Mar',
     description: 'Mariscos frescos traídos diariamente. Ceviche y cazuelas son la especialidad de la casa.',
     location: 'Envigado, Medellín',
@@ -35,6 +37,7 @@ export const RESTAURANTES: RestaurantesData[] = [
   },
   {
     id: 3,
+    slug: 'hogarenos-comida-saludable',
     name: 'Hogareños: Comida saludable',
     description: 'Platos saludables y frescos para cuidar tu cuerpo. Es como sentirte en casa',
     location: 'Belén, Medellín',
@@ -50,6 +53,7 @@ export const RESTAURANTES: RestaurantesData[] = [
   },
   {
     id: 4,
+    slug: 'sushi-osaka',
     name: 'Sushi Osaka',
     description: 'Sushi fresco y rolls creativos en ambiente minimalista. Omakase disponible con reserva previa.',
     location: 'Laureles, Medellín',
@@ -65,6 +69,7 @@ export const RESTAURANTES: RestaurantesData[] = [
   },
   {
     id: 5,
+    slug: 'el-fogon-paisa',
     name: 'El Fogón Paisa',
     description: 'Sabores tradicionales en un ambiente familiar y auténtico. Bandeja paisa y sopas del día incluidas.',
     location: 'Centro, Medellín',
