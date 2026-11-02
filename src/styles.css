@@ -16,10 +16,34 @@
     --color-dark: #333333;
     --color-light: #FFFFFF;
     --color-gray: #A9A9A9;
+
+    /* Accesibilidad (WCAG AA sobre fondos claros) */
+    --color-primary-strong: #C2410C;
+    --color-primary-strong-hover: #AD461D;
+    --color-muted: #6B6B6B;
+    --color-success-text: #2E7D32;
+    --color-error-text: #C62828;
+    --color-chip-disabled: #F0EEEA;
 }
 
 @source "./app/**/*.{html,ts}";
 
 body {
     font-family: 'Ranade', sans-serif;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary-strong);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
