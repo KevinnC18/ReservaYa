@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
-import { DTO_TERRAZA } from '../../core/api/api.models.spec';
+import { DTO_TERRAZA } from '../../../testing/restaurante.fixture';
 import { Detalle } from './detalle';
 
 describe('Detalle', () => {

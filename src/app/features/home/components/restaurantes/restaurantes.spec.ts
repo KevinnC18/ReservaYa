@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { DTO_TERRAZA } from '../../../../core/api/api.models.spec';
+import { DTO_TERRAZA } from '../../../../../testing/restaurante.fixture';
 import { Restaurantes } from './restaurantes';
 
 describe('Restaurantes', () => {
