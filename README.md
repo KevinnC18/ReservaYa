@@ -348,4 +348,4 @@ Kevin Correal, Leonardo Guzmán y Saleth Ibarra.
 ## Repositorios
 
 - **Frontend (este proyecto):** [KevinnC18/ReservaYa](https://github.com/KevinnC18/ReservaYa)
-- **Backend:** [leonardeco/ReservaYaback](https://github.com/leonardeco/ReservaYaback)
+- **Backend:** [leonardeco/ReservaYaback](https://github.com/leonardeco/reservayabackend)
