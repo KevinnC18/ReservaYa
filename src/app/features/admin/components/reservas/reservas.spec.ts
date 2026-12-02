@@ -40,7 +40,7 @@ describe('Reservas', () => {
 
   it('debe filtrar reservas por estado', () => {
     component.setFiltro('Pendiente');
-    expect(component.reservasFiltradas.every((r) => r.estado === 'Pendiente')).toBeTrue();
+    expect(component.reservasFiltradas.every((r) => r.estado === 'Pendiente')).toBe(true);
   });
 
   it('todas las reservas deben tener estado válido', () => {
