@@ -1,67 +1,144 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 
+import { toRestauranteData } from '../../core/api/api.models';
+import { ReservationService } from '../../services/reservation.service';
+import { DTO_TERRAZA } from '../../../testing/restaurante.fixture';
 import { Reserva } from './reserva';
 
+const URL = '/api/v1/restaurantes/la-terraza/reservas';
+
+const RESPUESTA = {
+  codigo: 'RY-20261110-1234',
+  restaurante: 'La Terraza',
+  slug: 'la-terraza',
+  ubicacion: 'El Poblado, Medellín',
+  fecha: '2026-11-10',
+  hora: '19:30',
+  personas: 2,
+  mesa: 'Mesa 1',
+  estado: 'Confirmada',
+  nombre: 'Leonardo',
+  correo: 'leo@test.com',
+};
+
 describe('Reserva', () => {
-  let component: Reserva;
-  let fixture: ComponentFixture<Reserva>;
+  let http: HttpTestingController;
   let router: Router;
+  let svc: ReservationService;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  function crear(conRestaurante = true) {
+    svc = TestBed.inject(ReservationService);
+    if (conRestaurante) {
+      svc.restaurante.set(toRestauranteData(DTO_TERRAZA));
+      svc.fecha.set('2026-11-10');
+      svc.hora.set('19:30');
+      svc.personas.set(2);
+    }
+    return TestBed.createComponent(Reserva).componentInstance;
+  }
+
+  function llenar(c: Reserva) {
+    c.aceptaTerminos = true;
+    c.nombre = 'Leonardo';
+    c.telefono = '3001234567';
+    c.correo = 'leo@test.com';
+    c.notas = 'Cumpleaños';
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [Reserva],
-      providers: [provideRouter([])],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(Reserva);
-    component = fixture.componentInstance;
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
-    await fixture.whenStable();
+    // No hay rutas registradas en la prueba: se simula la navegación en vez de hacerla.
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  it('usa el restaurante elegido en el detalle', () => {
+    const c = crear();
+    expect(c.restaurante().name).toBe('La Terraza');
   });
 
-  it('debe cargar La Terraza como restaurante por defecto', () => {
-    expect(component.restaurante().name).toBe('La Terraza');
+  it('sin restaurante elegido, vuelve a la búsqueda', () => {
+    const spy = vi.spyOn(router, 'navigate');
+    crear(false);
+    expect(spy).toHaveBeenCalledWith(['/busqueda']);
   });
 
   it('debe inicializar el formulario vacío', () => {
-    expect(component.nombre).toBe('');
-    expect(component.telefono).toBe('');
-    expect(component.correo).toBe('');
-    expect(component.notas).toBe('');
-    expect(component.aceptaTerminos).toBeFalsy();
+    const c = crear();
+    expect(c.nombre).toBe('');
+    expect(c.telefono).toBe('');
+    expect(c.correo).toBe('');
+    expect(c.notas).toBe('');
+    expect(c.aceptaTerminos).toBeFalsy();
   });
 
-  it('NO debe navegar si los términos no están aceptados', () => {
-    const spy = vi.spyOn(router, 'navigate');
-    component.aceptaTerminos = false;
-    component.confirmarReserva();
-    expect(spy).not.toHaveBeenCalled();
+  it('NO envía nada si los términos no están aceptados', () => {
+    const c = crear();
+    c.aceptaTerminos = false;
+    c.confirmarReserva();
+    http.expectNone(URL);
   });
 
-  it('debe navegar a /confirmacion al aceptar términos y confirmar', () => {
+  it('crea la reserva en la API y navega a /confirmacion con el código del servidor', () => {
+    const c = crear();
     const spy = vi.spyOn(router, 'navigate');
-    component.aceptaTerminos = true;
-    component.nombre = 'Leonardo';
-    component.telefono = '3001234567';
-    component.correo = 'leo@test.com';
-    component.confirmarReserva();
+    llenar(c);
+    c.confirmarReserva();
+    expect(c.enviando()).toBe(true);
+
+    const req = http.expectOne(URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      fecha: '2026-11-10',
+      hora: '19:30',
+      personas: 2,
+      nombre: 'Leonardo',
+      telefono: '3001234567',
+      correo: 'leo@test.com',
+      notas: 'Cumpleaños',
+    });
+    req.flush(RESPUESTA);
+
+    expect(svc.codigoReserva()).toBe('RY-20261110-1234');
+    expect(svc.mesa()).toBe('Mesa 1');
+    expect(c.enviando()).toBe(false);
     expect(spy).toHaveBeenCalledWith(['/confirmacion']);
   });
 
-  it('debe navegar a /detalle al volver al restaurante', () => {
+  it('muestra el motivo si ya no quedan mesas y no navega', () => {
+    const c = crear();
     const spy = vi.spyOn(router, 'navigate');
-    component.backToDetalle();
-    expect(spy).toHaveBeenCalled();
+    llenar(c);
+    c.confirmarReserva();
+    http.expectOne(URL).flush({ detail: 'sin_mesa_disponible' }, { status: 409, statusText: 'Conflict' });
+
+    expect(c.error()).toContain('Ya no quedan mesas');
+    expect(c.enviando()).toBe(false);
+    expect(spy).not.toHaveBeenCalledWith(['/confirmacion']);
   });
 
-  it('debe tener hora y personas definidos en el servicio', () => {
-    expect(component.svc.hora()).toBeTruthy();
-    expect(component.svc.personas()).toBeGreaterThan(0);
+  it('no envía dos veces mientras espera la respuesta', () => {
+    const c = crear();
+    llenar(c);
+    c.confirmarReserva();
+    c.confirmarReserva();
+    http.expectOne(URL).flush(RESPUESTA);
+  });
+
+  it('vuelve al detalle del restaurante', () => {
+    const c = crear();
+    const spy = vi.spyOn(router, 'navigate');
+    c.backToDetalle();
+    expect(spy).toHaveBeenCalledWith(['/detalle', 'la-terraza']);
   });
 });

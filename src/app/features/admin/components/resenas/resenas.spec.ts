@@ -22,6 +22,6 @@ describe('Resenas', () => {
 
   it('debe filtrar reseñas por calificación', () => {
     component.setFiltro(5);
-    expect(component.resenasFiltradas.every((r) => r.rating === 5)).toBeTrue();
+    expect(component.resenasFiltradas.every((r) => r.rating === 5)).toBe(true);
   });
 });

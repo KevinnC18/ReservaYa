@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+
+import { AuthApi } from '../../../../core/api/auth-api';
+import { mensajeDeError } from '../../../../core/api/errores-api';
+import { SesionAdmin } from '../../../../core/auth/sesion-admin';
 import { RESTAURANTES } from '../../../../data/restaurantes.data';
 
 @Component({
@@ -12,7 +16,10 @@ import { RESTAURANTES } from '../../../../data/restaurantes.data';
 })
 export class AdminLogin {
   private readonly router = inject(Router);
+  private readonly authApi = inject(AuthApi);
+  private readonly sesion = inject(SesionAdmin);
 
+  // Encabezado decorativo de la pantalla de acceso (antes de iniciar sesión no se sabe qué restaurante es).
   readonly restaurante = RESTAURANTES.find((r) => r.id === 1) ?? RESTAURANTES[0];
 
   usuario = signal('La Terraza');
@@ -21,6 +28,11 @@ export class AdminLogin {
   cargando = signal(false);
   errorMensaje = signal('');
   recordarme = signal(true);
+
+  constructor() {
+    // Con una sesión vigente no hace falta volver a iniciar sesión.
+    if (this.sesion.activa()) void this.router.navigate(['/admin']);
+  }
 
   toggleMostrarPassword() {
     this.mostrarPassword.update((v) => !v);
@@ -33,8 +45,8 @@ export class AdminLogin {
   }
 
   iniciarSesion() {
-    const user = this.usuario().trim().toLowerCase();
-    const pass = this.password().trim();
+    const user = this.usuario().trim();
+    const pass = this.password();
 
     this.errorMensaje.set('');
 
@@ -43,27 +55,17 @@ export class AdminLogin {
       return;
     }
 
-    // Validación simulada para el prototipo
-    const usuarioValido = user === 'la terraza' || user === 'laterraza';
-    const passValido = pass === 'terraza123';
-
-    if (!usuarioValido) {
-      this.errorMensaje.set('Usuario inválido. Usa "La Terraza".');
-      return;
-    }
-
-    if (!passValido) {
-      this.errorMensaje.set('Contraseña incorrecta. Usa "terraza123".');
-      return;
-    }
-
     this.cargando.set(true);
-
-    // Simulación breve de autenticación para feedback visual
-    setTimeout(() => {
-      this.cargando.set(false);
-      this.router.navigate(['/admin']);
-    }, 400);
+    this.authApi.login(user, pass).subscribe({
+      next: (respuesta) => {
+        this.sesion.iniciar(respuesta, this.recordarme());
+        this.cargando.set(false);
+        void this.router.navigate(['/admin']);
+      },
+      error: (error: unknown) => {
+        this.cargando.set(false);
+        this.errorMensaje.set(mensajeDeError(error, 'No pudimos iniciar sesión. Inténtalo de nuevo.'));
+      },
+    });
   }
 }
-

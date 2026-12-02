@@ -10,6 +10,18 @@
   }
 </div>
 
+@if (error()) {
+<p role="alert" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+  <span>{{ error() }}</span>
+  @if (!perfil.nombre) {
+  <button type="button" (click)="cargar()" class="cursor-pointer font-semibold underline">Reintentar</button>
+  }
+</p>
+}
+@if (cargando()) {
+<p role="status" class="mb-4 text-sm text-gray">Cargando perfil…</p>
+}
+
 <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
   <!-- Tarjeta de Vista Previa -->
   <div class="overflow-hidden rounded-xl border border-gray/20 bg-light shadow-sm lg:self-start">
@@ -72,8 +84,9 @@
       </div>
       <div>
         <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray">Mesas Totales</label>
-        <input type="number" [(ngModel)]="perfil.capacidad" name="capacidad"
-          class="h-11 w-full rounded-xl border border-gray/20 bg-background px-3.5 sm:px-4 text-sm text-dark outline-none transition focus:border-primary focus:ring-1 focus:ring-primary">
+        <input type="number" [ngModel]="perfil.capacidad" name="capacidad" readonly
+          title="Se calcula con las mesas activas del restaurante"
+          class="h-11 w-full cursor-not-allowed rounded-xl border border-gray/20 bg-background px-3.5 sm:px-4 text-sm text-dark/60 outline-none">
       </div>
       <div>
         <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray">Rango de precio</label>
@@ -82,15 +95,14 @@
           <option>$</option>
           <option>$$</option>
           <option>$$$</option>
-          <option>$$$$</option>
         </select>
       </div>
     </div>
 
     <div class="flex justify-end pt-2">
-      <button type="submit"
-        class="w-full sm:w-auto cursor-pointer rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-light shadow-sm transition-colors hover:bg-secondary">
-        Guardar cambios
+      <button type="submit" [disabled]="guardando() || cargando()"
+        class="w-full sm:w-auto cursor-pointer rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-light shadow-sm transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">
+        {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
       </button>
     </div>
   </form>

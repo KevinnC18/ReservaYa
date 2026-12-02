@@ -1,283 +1,198 @@
 <div class="mx-auto max-w-7xl px-4 py-8 md:px-6 lg:px-8">
 
   <!-- Breadcrumb -->
-  <div class="mb-6 flex items-center gap-2 text-xs text-gray">
-    <span routerLink="/" class="cursor-pointer text-primary transition hover:opacity-80">
+  <nav aria-label="Ruta" class="mb-6 flex items-center gap-2 text-xs text-muted">
+    <a routerLink="/inicio" class="text-primary-strong transition-colors duration-200 hover:text-primary-strong-hover">
       Inicio
-    </span>
-
-    <span>›</span>
-
-    <span class="text-dark">
-      Búsqueda de restaurantes · Medellín
-    </span>
-  </div>
+    </a>
+    <span aria-hidden="true">›</span>
+    <span class="text-dark">Búsqueda de restaurantes · Medellín</span>
+  </nav>
 
   <!-- Search Bar -->
-  <div class="mb-8 flex flex-col gap-3 rounded-3xl border border-[#F0EDE8] bg-light p-3 shadow-sm lg:flex-row">
+  <form (ngSubmit)="buscar()"
+    class="mb-8 flex flex-col gap-3 rounded-3xl border border-[#F0EDE8] bg-light p-3 shadow-sm lg:flex-row">
 
-    <!-- Ciudad -->
-    <div class="flex flex-1 items-center gap-2 rounded-2xl bg-background px-4 py-3">
-
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24"
-        stroke="currentColor">
-
+    <label class="flex flex-1 items-center gap-2 rounded-2xl bg-background px-4 py-3">
+      <span class="sr-only">Zona</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-primary" fill="none" viewBox="0 0 24 24"
+        stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
           d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.243-4.243a8 8 0 1111.313 0z" />
-
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
+      <input type="text" name="zona" [(ngModel)]="zona" placeholder="Zona o barrio (p. ej. Laureles)"
+        maxlength="80" class="w-full bg-transparent text-base text-dark outline-none placeholder:text-muted" />
+    </label>
 
-      <input type="text" placeholder="Ciudad o zona"
-        class="w-full bg-transparent text-sm text-dark outline-none placeholder:text-gray" />
-    </div>
-
-    <!-- Fecha -->
-    <div class="flex items-center gap-2 rounded-2xl bg-background px-4 py-3 lg:min-w-[180px]">
-
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24"
-        stroke="currentColor">
-
+    <label class="flex flex-1 items-center gap-2 rounded-2xl bg-background px-4 py-3">
+      <span class="sr-only">Fecha</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-primary" fill="none" viewBox="0 0 24 24"
+        stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
           d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z" />
       </svg>
+      <input type="date" name="fecha" [(ngModel)]="fecha" [min]="hoy"
+        class="w-full cursor-pointer bg-transparent text-base text-dark outline-none" />
+    </label>
 
-      <input type="date" class="w-full cursor-pointer bg-transparent text-sm text-gray outline-none"
-        style="color-scheme: dark;" />
-    </div>
-
-    <!-- Personas -->
-    <div class="flex items-center gap-2 rounded-2xl bg-background px-4 py-3 lg:min-w-[160px]">
-
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24"
-        stroke="currentColor">
-
+    <label class="flex flex-1 items-center gap-2 rounded-2xl bg-background px-4 py-3">
+      <span class="sr-only">Personas</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-primary" fill="none" viewBox="0 0 24 24"
+        stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
           d="M17 20h5V18a4 4 0 00-5-3.87M9 20H4V18a4 4 0 015-3.87m8-6a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0zM6 10a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
-
-      <select class="w-full appearance-none bg-transparent text-sm text-dark outline-none">
-
-        @for (persona of [1,2,3,4,5,6,7,8]; track persona) {
-        <option [value]="persona">
-          {{ persona }}
-          {{ persona === 1 ? 'persona' : 'personas' }}
-        </option>
+      <select name="personas" [(ngModel)]="personas"
+        class="w-full appearance-none bg-transparent text-base text-dark outline-none">
+        @for (persona of personasOpciones; track persona) {
+        <option [ngValue]="persona">{{ persona }} {{ persona === 1 ? 'persona' : 'personas' }}</option>
         }
-
       </select>
-    </div>
+    </label>
 
-    <!-- Botón -->
-    <button
-      class="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-semibold text-light transition-all duration-200 hover:brightness-110 active:scale-95 cursor-pointer">
-
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
+    <button type="submit"
+      class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary-strong px-6 text-sm font-semibold text-light transition-colors duration-200 hover:bg-primary-strong-hover">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
           d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
-
       Buscar
     </button>
-  </div>
+  </form>
 
-  <!-- Layout -->
   <div class="flex flex-col gap-6 lg:flex-row">
 
-    <!-- Sidebar -->
+    <!-- Filtros -->
     <aside class="w-full lg:w-64">
+      <div class="rounded-3xl border border-[#F0EDE8] bg-light p-5 shadow-sm lg:sticky lg:top-20">
+        <h2 class="mb-5 text-sm font-semibold text-dark">Filtros</h2>
 
-      <div class="sticky top-20 rounded-3xl border border-[#F0EDE8] bg-light p-5 shadow-sm">
-
-        <h3 class="mb-5 text-sm font-semibold text-dark">
-          Filtros
-        </h3>
-
-        <!-- Categorías -->
-        <div class="mb-6">
-
-          <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gray">
-            Tipo de cocina
-          </p>
-
-          @for (tipo of ['Italiana', 'Colombiana', 'Japonesa', 'Mariscos']; track tipo) {
-
-          <label class="mb-3 flex cursor-pointer items-center gap-3">
-
-            <input type="checkbox" class="h-4 w-4 accent-primary" />
-
-            <span class="text-sm text-dark">
-              {{ tipo }}
-            </span>
-
+        <fieldset class="mb-6">
+          <legend class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Tipo de cocina</legend>
+          @for (tipo of categoriasDisponibles; track tipo) {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="checkbox" class="h-4 w-4 accent-primary-strong"
+              [checked]="filtros().categorias.includes(tipo)"
+              (change)="alternarCategoria(tipo, $any($event.target).checked)" />
+            <span class="text-sm text-dark">{{ tipo }}</span>
           </label>
-
           }
+        </fieldset>
 
-        </div>
-
-        <!-- Precio -->
-        <div class="mb-6">
-
-          <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gray">
-            Precio promedio
-          </p>
-
-          @for (precio of ['$', '$$', '$$$']; track precio) {
-
-          <label class="mb-3 flex cursor-pointer items-center gap-3">
-
-            <input type="radio" name="precio" class="accent-primary" />
-
-            <span class="text-sm text-dark">
-              {{ precio }}
-            </span>
-
+        <fieldset class="mb-6">
+          <legend class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Precio promedio</legend>
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="radio" name="precio" class="accent-primary-strong" [checked]="filtros().precio === null"
+              (change)="elegirPrecio(null)" />
+            <span class="text-sm text-dark">Cualquiera</span>
           </label>
-
-          }
-
-        </div>
-
-        <!-- Rating -->
-        <div>
-
-          <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gray">
-            Calificación
-          </p>
-
-          @for (rating of ['4.5+', '4.0+', '3.5+']; track rating) {
-
-          <label class="mb-3 flex cursor-pointer items-center gap-3">
-
-            <input type="checkbox" class="h-4 w-4 accent-primary" />
-
-            <span class="text-sm text-dark">
-              {{ rating }} estrellas
-            </span>
-
+          @for (precio of preciosDisponibles; track precio) {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="radio" name="precio" class="accent-primary-strong" [checked]="filtros().precio === precio"
+              (change)="elegirPrecio(precio)" />
+            <span class="text-sm text-dark">{{ precioEtiqueta(precio) }}</span>
           </label>
-
           }
+        </fieldset>
 
-        </div>
-
+        <fieldset>
+          <legend class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Calificación</legend>
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="radio" name="rating" class="accent-primary-strong" [checked]="filtros().ratingMin === null"
+              (change)="elegirRating(null)" />
+            <span class="text-sm text-dark">Cualquiera</span>
+          </label>
+          @for (rating of ratingsDisponibles; track rating) {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="radio" name="rating" class="accent-primary-strong" [checked]="filtros().ratingMin === rating"
+              (change)="elegirRating(rating)" />
+            <span class="text-sm text-dark">{{ rating }}+ estrellas</span>
+          </label>
+          }
+        </fieldset>
       </div>
-
     </aside>
 
     <!-- Resultados -->
-    <div class="flex-1">
-
-      <p class="mb-5 text-sm text-gray">
-        <span class="font-semibold text-dark">
-          {{ restaurantes.length }} restaurantes
-        </span>
-        disponibles
+    <section class="flex-1" aria-label="Resultados">
+      @switch (estado().tipo) {
+      @case ('listo') {
+      <p class="mb-5 text-sm text-muted" aria-live="polite">
+        <span class="font-semibold tabular-nums text-dark">{{ resultados().length }}</span>
+        {{ resultados().length === 1 ? 'restaurante encontrado' : 'restaurantes encontrados' }}
       </p>
 
+      @if (resultados().length === 0) {
+      <div class="rounded-3xl border border-[#F0EDE8] bg-light p-8 text-center shadow-sm">
+        <svg class="mx-auto h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="1.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <p class="mt-3 text-base font-semibold text-dark">No encontramos restaurantes con esos filtros.</p>
+        <button type="button" (click)="limpiar()"
+          class="mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-primary-strong px-5 text-sm font-semibold text-primary-strong transition-colors duration-200 hover:bg-primary-strong hover:text-light">
+          Limpiar filtros
+        </button>
+      </div>
+      }
+
       <div class="flex flex-col gap-5" style="--busqueda-card-height: 12rem;">
-
-        @for (restaurante of restaurantes; track restaurante.id) {
-
+        @for (restaurante of resultados(); track restaurante.slug) {
         <article
-          class="search-card group overflow-hidden rounded-3xl border border-[#F0EDE8] bg-light shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md md:h-55">
-
-          <div class="flex flex-col md:flex-row h-full">
-
-            <!-- Imagen -->
+          class="search-card group overflow-hidden rounded-3xl border border-[#F0EDE8] bg-light shadow-sm transition-shadow duration-200 hover:shadow-md md:h-55">
+          <div class="flex h-full flex-col md:flex-row">
             <div class="relative h-55 overflow-hidden md:h-full md:w-72">
-
-              <img [src]="restaurante.image" [alt]="restaurante.name"
+              <img [src]="restaurante.image" [alt]="restaurante.name" loading="lazy"
                 class="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-
             </div>
 
-            <!-- Contenido -->
             <div class="flex flex-1 flex-col justify-between p-5">
-
               <div>
-
-                <!-- Header -->
                 <div class="flex items-start justify-between gap-4">
-
                   <div>
-
-                    <h2 class="text-2xl font-bold text-dark">
-                      {{ restaurante.name }}
-                    </h2>
-
-                    <p class="mt-1 text-sm text-gray">
-                      {{ restaurante.category }}
-                      ·
-                      {{ restaurante.location }}
-                      ·
-                      {{ restaurante.value }}
+                    <h3 class="text-2xl font-bold text-dark">{{ restaurante.name }}</h3>
+                    <p class="mt-1 text-sm text-muted">
+                      {{ restaurante.category }} · {{ restaurante.location }} · {{ restaurante.value }}
                     </p>
-
                   </div>
-
                   <div class="flex items-center gap-1 rounded-full bg-background px-3 py-1">
-
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-primary" fill="currentColor"
-                      viewBox="0 0 20 20">
-
+                      viewBox="0 0 20 20" aria-hidden="true">
                       <path
                         d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.449a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.37-2.449a1 1 0 00-1.176 0l-3.37 2.449c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.049 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z" />
                     </svg>
-
-                    <span class="text-sm font-semibold text-dark">
-                      {{ restaurante.rating }}
+                    <span class="text-sm font-semibold tabular-nums text-dark">
+                      <span class="sr-only">Calificación </span>{{ restaurante.rating }}
                     </span>
-
                   </div>
-
                 </div>
-
-                <!-- Description -->
-                <p class="mt-4 text-sm leading-6 text-dark/70 line-clamp-2">
-                  {{ restaurante.description }}
-                </p>
-
+                <p class="mt-4 line-clamp-2 text-sm leading-6 text-dark/80">{{ restaurante.description }}</p>
               </div>
 
-              <!-- Footer -->
-              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-6">
-
-                <a [href]="'https://' + restaurante.page" target="_blank"
-                  class="text-sm font-medium text-primary transition hover:opacity-80">
-
+              <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <a [href]="'https://' + restaurante.page" target="_blank" rel="noopener noreferrer"
+                  class="text-sm font-medium text-primary-strong transition-colors duration-200 hover:text-primary-strong-hover">
                   {{ restaurante.page }}
-
                 </a>
-
-                <span
-                  class="inline-flex rounded-full bg-success px-3 py-1 text-xs font-semibold text-light shadow-sm w-fit">
-                  {{ statusLabel(restaurante.name) }}
-                </span>
-
-                <button [routerLink]="['/detalle', restaurante.name]"
-                  class="inline-flex h-11 items-center justify-center rounded-2xl bg-primary px-6 text-sm font-semibold text-light transition-all duration-200 hover:brightness-110 active:scale-95 cursor-pointer">
-
+                <a [routerLink]="['/detalle', restaurante.slug]"
+                  [queryParams]="{ fecha: filtros().fecha || null, personas: filtros().personas }"
+                  class="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary-strong px-6 text-sm font-semibold text-light transition-colors duration-200 hover:bg-primary-strong-hover">
                   Ver restaurante
-
-                </button>
-
+                </a>
               </div>
-
             </div>
-
           </div>
-
         </article>
-
         }
-
       </div>
-
-    </div>
-
+      }
+      @default {
+      <app-estado-carga [estado]="estado()" (reintentar)="recargar()" />
+      }
+      }
+    </section>
   </div>
-
 </div>

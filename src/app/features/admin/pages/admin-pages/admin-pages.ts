@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+
+import { SesionAdmin } from '../../../../core/auth/sesion-admin';
 import { Reservas } from '../../components/reservas/reservas';
 import { Estadisticas } from '../../components/estadisticas/estadisticas';
 import { Resenas } from '../../components/resenas/resenas';
 import { Perfil } from '../../components/perfil/perfil';
-import { RESTAURANTES } from '../../../../data/restaurantes.data';
 
 export type AdminSeccion = 'reservas' | 'estadisticas' | 'resenas' | 'perfil';
 
@@ -16,7 +17,11 @@ export type AdminSeccion = 'reservas' | 'estadisticas' | 'resenas' | 'perfil';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminPages {
-  readonly restaurante = RESTAURANTES.find((r) => r.id === 1) ?? RESTAURANTES[0];
+  private readonly sesion = inject(SesionAdmin);
+  private readonly router = inject(Router);
+
+  /** Nombre del restaurante de la sesión iniciada. */
+  readonly nombreRestaurante = computed(() => this.sesion.sesion()?.restaurante ?? '');
   seccionActiva = signal<AdminSeccion>('reservas');
 
   readonly menu = [
@@ -28,5 +33,10 @@ export class AdminPages {
 
   setSeccion(seccion: AdminSeccion) {
     this.seccionActiva.set(seccion);
+  }
+
+  cerrarSesion() {
+    this.sesion.cerrar();
+    void this.router.navigate(['/admin/login']);
   }
 }

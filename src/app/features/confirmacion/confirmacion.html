@@ -35,6 +35,12 @@
           {{ svc.personas() }} {{ svc.personas() === 1 ? 'comensal' : 'comensales' }}
         </span>
       </div>
+      @if (svc.mesa()) {
+      <div class="flex justify-between">
+        <span class="text-gray">Mesa asignada</span>
+        <span class="font-semibold text-dark">{{ svc.mesa() }}</span>
+      </div>
+      }
       <div class="flex justify-between">
         <span class="text-gray">Dirección</span>
         <span class="font-semibold text-dark">{{ restaurante().location }}</span>

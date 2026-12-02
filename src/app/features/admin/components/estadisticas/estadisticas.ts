@@ -1,6 +1,9 @@
-import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RESTAURANTES } from '../../../../data/restaurantes.data';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+
+import { AdminApi } from '../../../../core/api/admin-api';
+import { EstadisticasDto } from '../../../../core/api/api.models';
+import { mensajeDeError } from '../../../../core/api/errores-api';
+import { SesionAdmin } from '../../../../core/auth/sesion-admin';
 
 export interface DiaSemana {
   dia: string;
@@ -14,42 +17,52 @@ export interface FranjaHoraria {
 
 @Component({
   selector: 'app-estadisticas',
-  imports: [DecimalPipe],
+  imports: [],
   templateUrl: './estadisticas.html',
   styles: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Estadisticas {
-  readonly restaurante = RESTAURANTES.find((r) => r.id === 1) ?? RESTAURANTES[0];
+  private readonly api = inject(AdminApi);
+  private readonly sesion = inject(SesionAdmin);
 
-  reservasMes = 186;
-  ticketPromedio = 128000;
-  calificacion = this.restaurante.rating;
-  noShows = 8;
-  ocupacionPromedio = 75;
+  readonly nombreRestaurante = computed(() => this.sesion.sesion()?.restaurante ?? '');
 
-  ocupacionSemanal: DiaSemana[] = [
-    { dia: 'Lun', porcentaje: 55 },
-    { dia: 'Mar', porcentaje: 76 },
-    { dia: 'Mié', porcentaje: 48 },
-    { dia: 'Jue', porcentaje: 82 },
-    { dia: 'Vie', porcentaje: 95 },
-    { dia: 'Sáb', porcentaje: 98 },
-    { dia: 'Dom', porcentaje: 71 },
-  ];
+  readonly datos = signal<EstadisticasDto | null>(null);
+  readonly cargando = signal(true);
+  readonly error = signal('');
 
-  franjas: FranjaHoraria[] = [
-    { hora: '12:00', reservas: 8 },
-    { hora: '13:00', reservas: 14 },
-    { hora: '14:00', reservas: 11 },
-    { hora: '19:00', reservas: 16 },
-    { hora: '20:00', reservas: 22 },
-    { hora: '21:00', reservas: 18 },
-    { hora: '22:00', reservas: 9 },
-  ];
+  readonly reservasMes = computed(() => this.datos()?.reservas_mes ?? 0);
+  readonly calificacion = computed(() => this.datos()?.calificacion ?? 0);
+  readonly ocupacionPromedio = computed(() => this.datos()?.ocupacion_promedio ?? 0);
+  readonly ocupacionSemanal = computed<DiaSemana[]>(() => this.datos()?.ocupacion_semanal ?? []);
+  readonly franjas = computed<FranjaHoraria[]>(() => this.datos()?.franjas ?? []);
 
-  get maxFranja(): number {
-    return Math.max(...this.franjas.map((f) => f.reservas));
+  readonly maxFranja = computed(() => Math.max(1, ...this.franjas().map((f) => f.reservas)));
+
+  /** Hora con más reservas en el mes. */
+  readonly franjaTop = computed(() => {
+    const lista = this.franjas();
+    if (!lista.length) return null;
+    return lista.reduce((a, b) => (b.reservas > a.reservas ? b : a));
+  });
+
+  constructor() {
+    this.cargar();
+  }
+
+  cargar(): void {
+    this.error.set('');
+    this.api.estadisticas().subscribe({
+      next: (datos) => {
+        this.datos.set(datos);
+        this.cargando.set(false);
+      },
+      error: (error: unknown) => {
+        this.cargando.set(false);
+        this.error.set(mensajeDeError(error, 'No pudimos cargar las estadísticas.'));
+      },
+    });
   }
 
   getBarHeight(porcentaje: number): string {
@@ -57,6 +70,6 @@ export class Estadisticas {
   }
 
   getFranjaWidth(reservas: number): string {
-    return (reservas / this.maxFranja) * 100 + '%';
+    return (reservas / this.maxFranja()) * 100 + '%';
   }
 }
