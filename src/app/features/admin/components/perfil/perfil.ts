@@ -1,6 +1,14 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RESTAURANTES } from '../../../../data/restaurantes.data';
+
+import { AdminApi } from '../../../../core/api/admin-api';
+import { PerfilDto } from '../../../../core/api/api.models';
+import { mensajeDeError } from '../../../../core/api/errores-api';
+
+const PERFIL_VACIO: PerfilDto = {
+  nombre: '', categoria: '', descripcion: '', direccion: '', telefono: '',
+  web: '', horario: '', capacidad: 0, precio: '$$', imagen: '',
+};
 
 @Component({
   selector: 'app-perfil',
@@ -9,25 +17,48 @@ import { RESTAURANTES } from '../../../../data/restaurantes.data';
   styles: ``,
 })
 export class Perfil {
+  private readonly api = inject(AdminApi);
+
   guardado = signal(false);
+  cargando = signal(true);
+  guardando = signal(false);
+  error = signal('');
 
-  private readonly restauranteBase = RESTAURANTES.find((r) => r.id === 1) ?? RESTAURANTES[0];
+  perfil: PerfilDto = { ...PERFIL_VACIO };
 
-  perfil = {
-    nombre: this.restauranteBase.name,
-    categoria: this.restauranteBase.category,
-    descripcion: this.restauranteBase.description,
-    direccion: this.restauranteBase.location,
-    telefono: this.restauranteBase.phone,
-    web: this.restauranteBase.page,
-    horario: this.restauranteBase.schedule,
-    capacidad: 14,
-    precio: this.restauranteBase.value,
-    imagen: this.restauranteBase.image,
-  };
+  constructor() {
+    this.cargar();
+  }
+
+  cargar(): void {
+    this.error.set('');
+    this.api.perfil().subscribe({
+      next: (perfil) => {
+        this.perfil = { ...perfil };
+        this.cargando.set(false);
+      },
+      error: (error: unknown) => {
+        this.cargando.set(false);
+        this.error.set(mensajeDeError(error, 'No pudimos cargar el perfil.'));
+      },
+    });
+  }
 
   guardar() {
-    this.guardado.set(true);
-    setTimeout(() => this.guardado.set(false), 2500);
+    if (this.guardando()) return;
+    this.error.set('');
+    this.guardando.set(true);
+    this.api.guardarPerfil(this.perfil).subscribe({
+      next: (perfil) => {
+        this.perfil = { ...perfil };
+        this.guardando.set(false);
+        this.guardado.set(true);
+        setTimeout(() => this.guardado.set(false), 2500);
+      },
+      error: (error: unknown) => {
+        this.guardando.set(false);
+        this.error.set(mensajeDeError(error, 'No pudimos guardar los cambios.'));
+      },
+    });
   }
 }

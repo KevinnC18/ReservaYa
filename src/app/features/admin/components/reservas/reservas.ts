@@ -1,16 +1,13 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { RESTAURANTES } from '../../../../data/restaurantes.data';
 
-export interface ReservaItem {
-  cliente: string;
-  telefono: string;
-  hora: string;
-  personas: number;
-  mesa: string;
-  estado: 'Confirmada' | 'Pendiente' | 'Cancelada';
-}
+import { AdminApi } from '../../../../core/api/admin-api';
+import { ReservaPanelDto, ReservasDelDiaDto } from '../../../../core/api/api.models';
+import { mensajeDeError } from '../../../../core/api/errores-api';
+import { SesionAdmin } from '../../../../core/auth/sesion-admin';
+
+export type ReservaItem = ReservaPanelDto;
 
 @Component({
   selector: 'app-reservas',
@@ -20,28 +17,73 @@ export interface ReservaItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Reservas {
-  readonly restaurante = RESTAURANTES.find((r) => r.id === 1) ?? RESTAURANTES[0];
+  private readonly api = inject(AdminApi);
+  private readonly sesion = inject(SesionAdmin);
 
-  reservasHoy = 12;
-  mesasDisponibles = 4;
-  mesasTotales = 14;
-  ocupacion = 71;
-  nuevasReservas = 3;
+  readonly nombreRestaurante = computed(() => this.sesion.sesion()?.restaurante ?? '');
+
+  readonly datos = signal<ReservasDelDiaDto | null>(null);
+  readonly cargando = signal(true);
+  readonly error = signal('');
+  /** Id de la reserva que se está confirmando o cancelando. */
+  readonly actualizando = signal<number | null>(null);
   filtroEstado = signal('Todas');
 
-  reservas: ReservaItem[] = [
-    { cliente: 'Juan García', telefono: '+57 300 000 0001', hora: '20:00', personas: 2, mesa: 'Mesa 5', estado: 'Confirmada' },
-    { cliente: 'María López', telefono: '+57 310 000 0002', hora: '19:30', personas: 4, mesa: 'Mesa 8', estado: 'Confirmada' },
-    { cliente: 'Carlos Ruiz', telefono: '+57 320 000 0003', hora: '21:00', personas: 3, mesa: '—', estado: 'Pendiente' },
-    { cliente: 'Ana Martínez', telefono: '+57 315 000 0004', hora: '20:30', personas: 6, mesa: 'Mesa 12', estado: 'Confirmada' },
-    { cliente: 'Pedro Sosa', telefono: '+57 311 000 0005', hora: '13:00', personas: 2, mesa: 'Mesa 2', estado: 'Cancelada' },
-    { cliente: 'Laura Torres', telefono: '+57 300 000 0006', hora: '21:30', personas: 5, mesa: 'Mesa 10', estado: 'Pendiente' },
-  ];
+  readonly reservas = computed(() => this.datos()?.reservas ?? []);
+  readonly reservasHoy = computed(() => this.datos()?.resumen.reservas_hoy ?? 0);
+  readonly mesasDisponibles = computed(() => this.datos()?.resumen.mesas_disponibles ?? 0);
+  readonly mesasTotales = computed(() => this.datos()?.resumen.mesas_totales ?? 0);
+  readonly ocupacion = computed(() => this.datos()?.resumen.ocupacion ?? 0);
+  readonly pendientes = computed(() => this.datos()?.resumen.pendientes ?? 0);
 
-  get reservasFiltradas(): ReservaItem[] {
+  readonly fechaTexto = computed(() => {
+    const fecha = this.datos()?.fecha;
+    if (!fecha) return '';
+    const [y, m, d] = fecha.split('-').map(Number);
+    const texto = new Date(y, m - 1, d).toLocaleDateString('es-CO', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  });
+
+  readonly reservasFiltradas = computed(() => {
     const filtro = this.filtroEstado();
-    if (filtro === 'Todas') return this.reservas;
-    return this.reservas.filter((r) => r.estado === filtro);
+    const lista = this.reservas();
+    return filtro === 'Todas' ? lista : lista.filter((r) => r.estado === filtro);
+  });
+
+  constructor() {
+    this.cargar();
+  }
+
+  cargar(): void {
+    this.error.set('');
+    this.api.reservasDelDia().subscribe({
+      next: (datos) => {
+        this.datos.set(datos);
+        this.cargando.set(false);
+      },
+      error: (error: unknown) => {
+        this.cargando.set(false);
+        this.error.set(mensajeDeError(error, 'No pudimos cargar las reservas.'));
+      },
+    });
+  }
+
+  cambiarEstado(reserva: ReservaItem, estado: 'Confirmada' | 'Cancelada'): void {
+    if (this.actualizando() !== null) return;
+    this.error.set('');
+    this.actualizando.set(reserva.id);
+    this.api.cambiarEstado(reserva.id, estado).subscribe({
+      next: () => {
+        this.actualizando.set(null);
+        this.cargar(); // refresca también el resumen del día
+      },
+      error: (error: unknown) => {
+        this.actualizando.set(null);
+        this.error.set(mensajeDeError(error));
+      },
+    });
   }
 
   setFiltro(estado: string) {
