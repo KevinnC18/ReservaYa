@@ -22,8 +22,13 @@ export class AdminLogin {
   // Encabezado decorativo de la pantalla de acceso (antes de iniciar sesión no se sabe qué restaurante es).
   readonly restaurante = RESTAURANTES.find((r) => r.id === 1) ?? RESTAURANTES[0];
 
-  usuario = signal('La Terraza');
-  password = signal('terraza123');
+  private readonly credencialesPorDefecto = {
+    usuario: 'La Terraza',
+    password: 'odSNbjUkLKyDSRvh0MhE5toZXJQ7ZhD3xobi2y9r72k=',
+  } as const;
+
+  usuario = signal<string>(this.credencialesPorDefecto.usuario);
+  password = signal<string>(this.credencialesPorDefecto.password);
   mostrarPassword = signal(false);
   cargando = signal(false);
   errorMensaje = signal('');
@@ -39,8 +44,8 @@ export class AdminLogin {
   }
 
   rellenarCredenciales() {
-    this.usuario.set('La Terraza');
-    this.password.set('terraza123');
+    this.usuario.set(this.credencialesPorDefecto.usuario);
+    this.password.set(this.credencialesPorDefecto.password);
     this.errorMensaje.set('');
   }
 
